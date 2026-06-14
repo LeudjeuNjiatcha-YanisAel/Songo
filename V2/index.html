@@ -1,0 +1,68 @@
+<!DOCTYPE html> 
+<html lang="fr"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>Jeu Songo - Multijoueur en Ligne</title> 
+    <link rel="stylesheet" href="style.css"> 
+</head>
+<body> 
+    <h1 class="titre">Songo Game</h1> 
+    <p class="sous-titre" id="role-display">Jeu de stratégie · Multijoueur (Non connecté)</p> 
+
+    <div id="player-selection"> 
+        <h2>Choisissez votre camp</h2> 
+        <button class="player-btn p1" onclick="setPlayer(1)">Je suis le Joueur 1</button> 
+        <button class="player-btn p2" onclick="setPlayer(2)">Je suis le Joueur 2</button> 
+    </div>
+
+    <div id="game-area" style="display: none;"> 
+        
+        <div id="scores"> 
+            <div class="scorecard j1 actif" id="card1"> 
+                <div class="nom">Joueur 1</div> 
+                <div class="pts" id="pts1">0 <span class="pts-label">pts</span></div> 
+                <div class="total" id="total1">35 pions</div> 
+                <div class="badge">Votre tour</div> 
+            </div>
+
+            <span class="vs-label">vs</span> 
+
+            <div class="scorecard j2" id="card2"> 
+                <div class="nom">Joueur 2</div> 
+                <div class="pts" id="pts2">0 <span class="pts-label">pts</span></div> 
+                <div class="total" id="total2">35 pions</div> 
+                <div class="badge">Votre tour</div> 
+            </div>
+        </div>
+
+        <!-- Creation du tableau -->
+        <div id="plateau"> 
+            <div class="rangee-label j1" id="label-j1">Mon côté</div> 
+            <div class="rangee" id="rangeJ1"></div> 
+            <div class="separateur"></div> 
+            <div class="rangee" id="rangeJ2"></div> 
+            <div class="rangee-label j2" id="label-j2">Adversaire</div> 
+        </div>
+
+        <div id="message">En attente de connexion...</div> 
+
+        <div class="actions"> 
+            <button class="btn" id="btnReset" onclick="resetGame()">Réinitialiser le serveur</button> 
+        </div>
+
+    </div>
+    <!-- Box qui va s'afficher a l'ecran lorsque  -->
+    <div id="overlay"> 
+        <div id="overlay-box"> 
+            <h2 id="overlay-titre">Victoire !</h2> 
+            <p id="overlay-msg">Le joueur ? remporte la partie.</p> 
+            <button class="btn primary" id="btnRejouer" onclick="resetGame()">Rejouer</button> 
+        </div>
+    
+        <!-- Importation des differents modules -->
+    <script>var module = { exports: {} };</script> 
+    <script src="songo.js"></script> 
+    <script src="main.js"></script> 
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html> 
+<html lang="fr"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>Jeu de Songo</title> 
+    <link rel="stylesheet" href="./Index.css">
+</head>
+<body>
+     <!--Definition de la structure d'une page  -->
+    <h1 class="titre">Songo Game</h1> 
+    <p class="sous-titre">Jeu de stratégie · 2 joueurs</p> 
+
+    <!-- Differentes carte de scores -->
+    <div id="scores"> 
+        <div class="scorecard j1 actif" id="card1"> 
+            <div class="nom">Joueur 1</div>
+            <div class="pts" id="pts1">0 <span class="pts-label">pts</span></div> 
+            <div class="total" id="total1">35 pions</div> 
+            <div class="badge">Votre tour</div> 
+        </div>
+
+        <span class="vs-label">vs</span> 
+
+        <div class="scorecard j2" id="card2"> 
+            <div class="nom">Joueur 2</div>
+            <div class="pts" id="pts2">0 <span class="pts-label">pts</span></div> 
+            <div class="total" id="total2">35 pions</div> 
+            <div class="badge">Votre tour</div> 
+        </div>
+    </div>
+
+    <!-- Le plateau qui va afficher les pions -->
+    <div id="plateau"> 
+        <div class="rangee-label j1">Joueur 1</div> 
+        <div class="rangee" id="rangeJ1"></div> 
+        <div class="separateur"></div> 
+        <div class="rangee" id="rangeJ2"></div> 
+        <div class="rangee-label j2">Joueur 2</div> 
+    </div>
+
+    <div id="message">Joueur 1, choisissez une case à distribuer.</div> 
+
+    <div class="actions"> 
+        <button class="btn" id="btnReset">Nouvelle partie</button> 
+        <button class="btn" id="btnRegles">Règles</button> 
+    </div>
+
+    <div id="overlay"> 
+        <div id="overlay-box"> 
+            <h2 id="overlay-titre">Victoire !</h2> 
+            <p id="overlay-msg">Le joueur ? remporte la partie.</p> 
+            <button class="btn primary" id="btnRejouer">Rejouer</button> 
+        </div>
+    </div>
+
+    <!-- Manipulation du DOM  -->
+    <script type="module">
+        // Importation de la classe Songo present dans le fichier ./Songo.js
+        import { Songo } from './Songo.js'
+        // Creation d'une instance de la classe 
+        let partie = new Songo()
+
+        // Je recupere tout les elements html qui ont leur Id pour manipuler
+        const rangeJ1 = document.getElementById('rangeJ1')
+        const rangeJ2 = document.getElementById('rangeJ2')
+        const msgDiv = document.getElementById('message')
+        const scoreJoueur1 = document.getElementById('pts1')
+        const scoreJoueur2 = document.getElementById('pts2')
+        const reserveJoueur1 = document.getElementById('total1')
+        const reserveJoueur2 = document.getElementById('total2')
+        const card1 = document.getElementById('card1')
+        const card2 = document.getElementById('card2')
+        const overlay = document.getElementById('overlay')
+        const plateau   = document.getElementById('plateau')
+
+        // Fonction qui va rafraichir le tableau a chaque manipulation
+        function rafraichirPlateau() {
+            const situationPartie = partie.toJSON()
+
+            scoreJoueur1.innerHTML = `${situationPartie.pointJoueur1} <span class="pts-label">pts</span>`
+            scoreJoueur2.innerHTML = `${situationPartie.pointJoueur2} <span class="pts-label">pts</span>`
+            reserveJoueur1.textContent = `${partie.nbPoints(1)} pions`
+            reserveJoueur2.textContent = `${partie.nbPoints(2)} pions`
+
+            card1.classList.toggle('actif', situationPartie.tour === 1 && !situationPartie.gameOver)
+            card2.classList.toggle('actif', situationPartie.tour === 2 && !situationPartie.gameOver)
+
+            plateau.className = situationPartie.tour === 1 ? 'tour-j1' : 'tour-j2'
+
+            rangeJ1.innerHTML = ''
+            rangeJ2.innerHTML = ''
+
+
+            situationPartie.coteJoueur1.forEach((nombrePions, i) => 
+                rangeJ1.insertBefore(creationTableau(nombrePions, i, 1, situationPartie), rangeJ1.firstChild))
+
+            situationPartie.coteJoueur2.forEach((nombrePions, i) => 
+                rangeJ2.appendChild(creationTableau(nombrePions, i, 2, situationPartie)))
+        }
+        // Celle crie le tableau ce que l'on voit a l'ecran
+        function creationTableau(nombrePions, index, cote, situationPartie) {
+            const fosse = document.createElement('div')
+            fosse.className = 'case'
+
+            if (nombrePions === 0)
+                fosse.classList.add('vide')
+
+            const compteur = document.createElement('span')
+            compteur.className = 'pions'
+            compteur.textContent = nombrePions
+
+            const spanId = document.createElement('span')
+            spanId.className = 'idx'
+            spanId.textContent = index + 1
+
+            fosse.appendChild(compteur)
+            fosse.appendChild(spanId)
+
+
+            const estCapturee = situationPartie.capturedCells.includes(index) && cote === situationPartie.tour
+            if (estCapturee) {
+                fosse.classList.add('capture')
+                fosse.addEventListener('animationend', () => fosse.classList.remove('capture'))
+            }
+
+            const estJouable = !situationPartie.gameOver && situationPartie.tour === cote && nombrePions > 0
+            if (estJouable) {
+                fosse.classList.add('jouable')
+                fosse.addEventListener('click', () => {
+                    fosse.classList.add('selected')
+                    
+                    const resultat = partie.executeTour(cote, index)
+                    if (!resultat.ok) {
+                        msgDiv.textContent = resultat.message
+                        fosse.classList.remove('selected')
+                        return
+                    }
+                    plateau.style.pointerEvents = 'none';
+                    msgDiv.innerHTML = "Distribution en cours...";
+                    
+                    compteur.textContent = "0";
+                    fosse.classList.add('vide');
+                    
+                    let delay = 0;
+                    const vitesse = 250;
+                    
+                    if (resultat.chemin && resultat.chemin.length > 0) {
+                        resultat.chemin.forEach((etape, i) => {
+                            setTimeout(() => {
+
+                                let enfantIndex = etape.cote === 1 ? (6 - etape.index) : etape.index;
+                                let rangeeCourante = etape.cote === 1 ? rangeJ1 : rangeJ2;
+                                let caseCible = rangeeCourante.children[enfantIndex];
+                                
+                                if (caseCible) {
+                                    let spanCompteur = caseCible.querySelector('.pions');
+                                    spanCompteur.textContent = parseInt(spanCompteur.textContent) + 1;
+                                    caseCible.classList.remove('vide');
+                                    
+                                    caseCible.classList.add('distribue');
+                                    setTimeout(() => caseCible.classList.remove('distribue'), 300);
+                                }
+                                
+                                if (i === resultat.chemin.length - 1) {
+                                    setTimeout(() => {
+                                        plateau.style.pointerEvents = 'auto';
+                                        msgDiv.innerHTML = resultat.message;
+                                        rafraichirPlateau();
+                                        if (partie.gameOver) {
+                                            setTimeout(() => afficherVictoire(resultat), 650);
+                                        }
+                                    }, 400); 
+                                }
+                            }, delay);
+                            delay += vitesse;
+                        });
+                    } else {
+                        plateau.style.pointerEvents = 'auto';
+                        msgDiv.innerHTML = resultat.message;
+                        rafraichirPlateau();
+                    }
+                })
+            }
+            return fosse
+        }
+
+        function afficherVictoire(resultat) {
+            if (resultat.winner) {
+                document.getElementById('overlay-titre').textContent = `Joueur ${resultat.winner} gagne !`
+            } else {
+                document.getElementById('overlay-titre').textContent = `Match Nul !`
+            }
+            document.getElementById('overlay-msg').textContent = resultat.message
+            overlay.classList.add('visible')
+        }
+
+        function recommencerPartie() {
+            partie = new Songo()
+            overlay.classList.remove('visible')
+            plateau.className = 'tour-j1'
+            msgDiv.textContent = "Joueur 1, choisissez une case à distribuer."
+            rafraichirPlateau()
+        }
+
+
+        document.getElementById('btnReset').addEventListener('click', recommencerPartie)
+
+        document.getElementById('btnRejouer').addEventListener('click', recommencerPartie)
+
+
+        document.getElementById('btnRegles').addEventListener('click', () => {
+
+            msgDiv.innerHTML =
+                '<b style="color:#f0f0f5">Règles :</b> Songo en sens horaire. ' +
+                'Saut de la case de départ (≥13 graines). ' +
+                'Capture (2, 3 ou 4 graines) + prise en chaîne vers l\'arrière. ' +
+                'Interdiction absolue d\'affamer l\'adversaire. ' +
+                'Le premier à dépasser 35 pts gagne.'
+        })
+
+
+        rafraichirPlateau()
+    </script>
+</body>
+</html>
